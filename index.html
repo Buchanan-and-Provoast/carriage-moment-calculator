@@ -129,12 +129,35 @@ html[data-theme=dark]{color-scheme:dark;
   --bg:#0e1116;--panel:#161a21;--ink:#e5e8ed;--muted:#9aa3b0;--line:#2a313b;--soft:#20262f;
   --x:#ff6a70;--y:#46c985;--z:#6f9dff;--grav:#f2a33a;--inert:#b583f0;--sel:#f0c040;--ok:#46c985;--warn:#f2a33a;--bad:#ff6a70;--accent:#5b8ef5;--ext:#25b8bd;--accel:#c3cad4;
   --hoverline:#3c4552;--glass:rgba(22,26,33,.9);--field:#0f1318;--fieldline:#343c48;--focus:#5b8ef5;--onbg:#17243a;--selbg:#2c2510;--selline:#7a6424;--selbox:#1f1b0f;--eqbg:#10141a;--disabled:#1b2028;--dot:#6b7584;--seltext:#f0c040;--gravtext:#f2a33a;--acctext:#c3cad4;--exttext:#25b8bd}
+.lbl{text-align:center;line-height:1.15;padding:3px 7px}
+.lbl .lt{font-weight:700;font-size:12px}
+.lbl .lv{font-weight:500;font-size:11.5px;font-variant-numeric:tabular-nums;opacity:.92}
+.lbl.ax{padding:0}
+#callouts line{stroke-width:1.2;opacity:.85}#callouts circle{opacity:.95}
+#callouts .tx{stroke:var(--x);fill:var(--x)}#callouts .ty{stroke:var(--y);fill:var(--y)}#callouts .tz{stroke:var(--z);fill:var(--z)}#callouts .tgrav{stroke:var(--gravtext);fill:var(--gravtext)}#callouts .tacc{stroke:var(--acctext);fill:var(--acctext)}#callouts .text{stroke:var(--exttext);fill:var(--exttext)}#callouts .tink{stroke:var(--muted);fill:var(--muted)}
 .lbl.tx{color:var(--x)}.lbl.ty{color:var(--y)}.lbl.tz{color:var(--z)}.lbl.tgrav{color:var(--gravtext)}.lbl.tacc{color:var(--acctext)}.lbl.text{color:var(--exttext)}
 .viewbar2{position:absolute;top:44px;left:10px;display:flex;gap:8px;align-items:center;z-index:3;flex-wrap:wrap}
 .viewbar2 .seg button{padding:5px 10px;font-size:12.5px}
 .tog{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;background:var(--glass);border:1px solid var(--line);border-radius:7px;padding:4px 8px;cursor:pointer;user-select:none}
 .hint{top:auto;bottom:48px;right:10px}
 #viewWrap.mode-objects .legend{display:none}
+.readout{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--glass);border-top:1px solid var(--line);padding:7px 14px;font-size:13px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums}
+.readout .k{color:var(--muted);margin-right:5px}
+.readout b{font-weight:600}
+#viewWrap .legend{bottom:46px}
+.gridnote{position:absolute;left:10px;top:80px;z-index:3;font-size:12px;color:var(--muted);background:var(--glass);border:1px solid var(--line);border-radius:7px;padding:4px 9px;max-width:calc(100% - 220px)}
+.gridnote b{color:var(--ink);font-weight:600}
+#viewWrap .hint{bottom:auto;top:10px}
+#viewWrap.inset-on .hint{display:none}
+#gizmoFrame{position:absolute;top:40px;right:12px;z-index:5;border:1px solid var(--line);border-radius:10px;background:var(--panel);pointer-events:none;overflow:hidden}
+#gizmoFrame .gt{font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0 2px}
+#gizmoFrame .gcv canvas{display:block}
+#gizmoFrame .gax{position:absolute;transform:translate(-50%,-50%);font:700 11px system-ui,sans-serif}
+#gizmoFrame .gax[data-k=x]{color:var(--x)}#gizmoFrame .gax[data-k=y]{color:var(--y)}#gizmoFrame .gax[data-k=z]{color:var(--z)}
+#gizmoFrame .gvals{border-top:1px solid var(--line);padding:5px 9px 6px}
+.gvals .gv{display:flex;justify-content:space-between;font-size:12px;line-height:1.55;font-weight:600}
+.gvals .gv b{font-variant-numeric:tabular-nums}
+.gvals .tx{color:var(--x)}.gvals .ty{color:var(--y)}.gvals .tz{color:var(--z)}
 #viewWrap.nolabels #labels{display:none}
 details.coll>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
 details.coll>summary::-webkit-details-marker{display:none}
@@ -188,6 +211,8 @@ footer a{color:var(--muted)}
         <button class="btn" id="savePng" title="Save the current view as a PNG image (transparent background in Clean mode)">Save image</button>
       </div>
       <div class="hint">Drag to rotate · Scroll to zoom · Right-drag to pan · Click an item to select it</div>
+      <div class="gridnote" id="gridNote"></div>
+      <div class="readout" id="readout"></div>
       <div class="legend">
         <span><i class="sw" style="background:var(--x)"></i>X travel</span>
         <span><i class="sw" style="background:var(--y)"></i>Y</span>
@@ -1630,7 +1655,7 @@ if (typeof module !== 'undefined') module.exports = { computeCase, loadFactor, c
 /* ===================== APP STATE (all values stored in SI) ===================== */
 const state = {
   units:'metric', orient:'horizontal', g:G0, acc:5, base:[0,0,0], baseBoth:true,
-  stroke:'static', baseSign:1, sel:null, mode:'full', labels:true, theme:'dark',
+  stroke:'static', baseSign:1, sel:null, mode:'full', labels:true, momentStyle:'inset', theme:'dark',
   masses:[], forces:[], ratings:{Fy:null,Fz:null,Mx:null,My:null,Mz:null}
 };
 let nextId=1;
@@ -1871,10 +1896,11 @@ Fy = ${disp(res.F[1],'force',3)} ${u('force')}    Fz = ${disp(res.F[2],'force',3
 }
 
 /* ===================== 3D SCENE ===================== */
-let axesGroup, refPt, momentGroup, accGroup, renderer, labelRenderer, scene, camera, controls, act, massGroup, dimGroup, arrowsGroup, momentArcs={}, gravArrow, gravLbl, grid, raycaster=new THREE.Raycaster(), pickables=[], accStroke, accBase;
+let perspCam, orthoCam, view2d=null, bgGrid=null, axesGroup, refPt, momentGroup, accGroup, renderer, labelRenderer, scene, camera, controls, act, massGroup, dimGroup, arrowsGroup, momentArcs={}, gravArrow, gravLbl, grid, raycaster=new THREE.Raycaster(), pickables=[], accStroke, accBase;
 const CAR = {L:150, W:110, H:32}; const BODY={L:560, W:84, H:58};
 const COL = {x:0xd9363e, y:0x23935a, z:0x2f6fde, grav:0xe08a00, inert:0x8e4ec6, sel:0xe0a100, ext:0x0a8f94, accel:0x3d4450};
 const hex = c=> '#'+c.toString(16).padStart(6,'0');
+function L2(title, value){ return `<div class="lt">${title}</div><div class="lv">${value}</div>`; }
 function lbl(text, cls){ const d=document.createElement('div'); d.className='lbl '+(cls||''); d.innerHTML=text; return new THREE.CSS2DObject(d); }
 function noDepth(obj, order){ obj.traverse(n=>{ if(n.material){ n.material.depthTest=false; n.material.transparent=true; } n.renderOrder=order; }); return obj; }
 function initScene(){
@@ -1882,12 +1908,15 @@ function initScene(){
   renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1)); 
   host.appendChild(renderer.domElement);
+  $('#labels').innerHTML='<svg id="callouts" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg>';
   labelRenderer=new THREE.CSS2DRenderer(); $('#labels').appendChild(labelRenderer.domElement);
   labelRenderer.domElement.style.position='absolute'; labelRenderer.domElement.style.inset='0';
   scene=new THREE.Scene();
-  camera=new THREE.PerspectiveCamera(35,1,1,20000); camera.up.set(0,0,1);
+  perspCam=new THREE.PerspectiveCamera(35,1,1,20000); perspCam.up.set(0,0,1);
+  orthoCam=new THREE.OrthographicCamera(-1,1,1,-1,1,40000); orthoCam.up.set(0,0,1);
+  camera=perspCam;
   controls=new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping=false;
-  controls.addEventListener('change', requestRender);
+  controls.addEventListener('change', ()=>{ check2D(); requestRender(); });
   scene.add(new THREE.HemisphereLight(0xffffff,0x8890a0,0.75));
   const dl=new THREE.DirectionalLight(0xffffff,0.65); dl.position.set(400,-600,900); scene.add(dl);
   const dl2=new THREE.DirectionalLight(0xffffff,0.25); dl2.position.set(-600,500,300); scene.add(dl2);
@@ -1916,14 +1945,14 @@ function initScene(){
   dimGroup=new THREE.Group(); act.add(dimGroup);
   arrowsGroup=new THREE.Group(); act.add(arrowsGroup);
   momentGroup=new THREE.Group(); act.add(momentGroup); accGroup=new THREE.Group(); act.add(accGroup);
-  ['x','y','z'].forEach(k=> momentArcs[k]=makeArc(k));
+  ['x','y','z'].forEach(k=> momentArcs[k]=makeArc(k)); initGizmo();
   // acceleration indicators (actuator frame)
   accStroke=noDepth(new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(0,-CAR.W/2-30,-CAR.H/2), 90, COL.accel, 20, 12),16); accGroup.add(accStroke);
   accStroke.lbl=lbl('a stroke','tacc'); accGroup.add(accStroke.lbl);
   accBase=noDepth(new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(BODY.L/2-40,0,-CAR.H-BODY.H-40), 110, COL.accel, 22, 13),16); accGroup.add(accBase);
   accBase.lbl=lbl('a base','tacc'); accGroup.add(accBase.lbl);
   gravArrow=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1), new THREE.Vector3(), 120, COL.grav, 26, 14);
-  scene.add(gravArrow); gravLbl=lbl('g','tgrav'); gravLbl.position.set(0,0,22); gravArrow.add(gravLbl);
+  scene.add(gravArrow); gravLbl=lbl('g','tgrav'); gravLbl.position.set(0,60,0); gravArrow.add(gravLbl);
   makeGrid();
   let down=null;
   renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
@@ -1933,33 +1962,147 @@ function initScene(){
     if(hit){ state.sel=hit.object.userData.key; refreshSelectionStyles(); updateAll(false); } });
   new ResizeObserver(resize).observe($('#viewWrap')); resize();
 }
-function makeArc(k){
+const MSTYLE = {
+  // center: where each arc sits (actuator frame, mm); rad(k, rel): radius vs. |M|/max|M|
+  big:   { tube:0.045, cone:1,   op:0.9,  center:k=> k==='x'?[CAR.L/2+95,0,0]:k==='y'?[0,CAR.W/2+95,0]:[0,0,6], rad:(k,r)=> (k==='z'?110:52)+38*r },
+  subtle:{ tube:0.03,  cone:0.75,op:0.55, center:k=> k==='x'?[CAR.L/2+55,0,0]:k==='y'?[0,CAR.W/2+50,0]:[0,0,4], rad:(k,r)=> k==='z'? 100+8*r : 28+12*r },
+  rings: { tube:0.075, cone:1.1, op:0.95, center:k=> k==='x'?[150,0,0]:k==='y'?[0,150,0]:[0,0,150],          rad:()=> 22 },
+  inset: { tube:0.045, cone:1,   op:0.9,  center:k=> [0,0,0], rad:()=> 1 }
+};
+function arcMesh(color, tube, coneScale, op){
   const outer=new THREE.Group(), inner=new THREE.Group(); outer.add(inner);
   const arc=1.55*Math.PI;
-  const mat=new THREE.MeshBasicMaterial({color:COL[k], transparent:true, opacity:0.9, depthTest:false});
-  const tor=new THREE.Mesh(new THREE.TorusGeometry(1,0.045,8,72,arc), mat); tor.renderOrder=12; inner.add(tor);
-  const cone=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.34,18), mat); cone.renderOrder=12;
+  const mat=new THREE.MeshBasicMaterial({color, transparent:true, opacity:op, depthTest:false});
+  const tor=new THREE.Mesh(new THREE.TorusGeometry(1,tube,8,72,arc), mat); tor.renderOrder=12; inner.add(tor);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(0.13*coneScale,0.34*coneScale,18), mat); cone.renderOrder=12;
   const tan=new THREE.Vector3(-Math.sin(arc),Math.cos(arc),0);
   cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tan);
-  cone.position.set(Math.cos(arc),Math.sin(arc),0).add(tan.clone().multiplyScalar(0.12)); inner.add(cone);
-  // positive rotation about local +Z  ->  positive rotation about the target axis
-  if(k==='x') outer.rotation.y=Math.PI/2; if(k==='y') outer.rotation.x=-Math.PI/2;
-  const center = k==='x'? [CAR.L/2+95,0,0] : k==='y'? [0,CAR.W/2+95,0] : [0,0,6];
-  outer.position.set(...center); momentGroup.add(outer);
-  const label=lbl('','t'+k); momentGroup.add(label);
+  cone.position.set(Math.cos(arc),Math.sin(arc),0).add(tan.clone().multiplyScalar(0.12*coneScale)); inner.add(cone);
+  return {outer, inner};
+}
+function orientArc(outer,k){ // positive rotation about local +Z  ->  positive rotation about the target axis
+  if(k==='x') outer.rotation.y=Math.PI/2; if(k==='y') outer.rotation.x=-Math.PI/2; }
+function makeArc(k){
+  const st=MSTYLE[state.momentStyle]||MSTYLE.big;
+  const {outer, inner}=arcMesh(COL[k], st.tube, st.cone, st.op); orientArc(outer,k);
+  const center=st.center(k); outer.position.set(...center); momentGroup.add(outer);
+  const label=lbl('','t'+k); label.position.set(Math.cos(2.2),Math.sin(2.2),0); inner.add(label); // callout anchor on the arc itself
   return {outer, inner, label, center};
 }
+function rebuildArcs(){
+  ['x','y','z'].forEach(k=>{ const A=momentArcs[k]; if(A){ if(A.outer.parent) A.outer.parent.remove(A.outer); A.label.element.remove(); } });
+  ['x','y','z'].forEach(k=> momentArcs[k]=makeArc(k));
+}
+/* ---- Inset "moment gizmo": the moments drawn in a small corner view that turns with the camera ---- */
+const gizmo={};
+function initGizmo(){
+  gizmo.scene=new THREE.Scene(); gizmo.cam=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,0.1,50);
+  gizmo.root=new THREE.Group(); gizmo.scene.add(gizmo.root); gizmo.arcs={};
+  ['x','y','z'].forEach(k=>{
+    const d=new THREE.Vector3(k==='x'?1:0,k==='y'?1:0,k==='z'?1:0);
+    gizmo.root.add(noDepth(new THREE.ArrowHelper(d,new THREE.Vector3(),1,COL[k],0.2,0.1),5));
+    const A=arcMesh(COL[k],0.07,1.1,0.95); orientArc(A.outer,k); A.outer.position.copy(d.clone().multiplyScalar(0.62)); gizmo.root.add(A.outer); gizmo.arcs[k]=A;
+  });
+  const fr=document.createElement('div'); fr.id='gizmoFrame'; $('#viewWrap').appendChild(fr);
+  fr.innerHTML='<div class="gt">Moments on carriage</div><div class="gcv"></div><div class="gax" data-k="x">X</div><div class="gax" data-k="y">Y</div><div class="gax" data-k="z">Z</div><div class="gvals"></div>';
+  gizmo.frame=fr; gizmo.vals=fr.querySelector('.gvals');
+  gizmo.renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+  gizmo.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1)); gizmo.renderer.setClearColor(0x000000,0);
+  fr.querySelector('.gcv').appendChild(gizmo.renderer.domElement);
+}
+function gizmoUpdate(res){
+  const mmax=Math.max(...res.M.map(Math.abs));
+  ['x','y','z'].forEach((k,i)=>{ const v=res.M[i], A=gizmo.arcs[k]; const on=Math.abs(v)>1e-9 && Math.abs(v)>=0.002*mmax;
+    A.outer.visible=on; const r=0.14+0.14*(mmax>0?Math.abs(v)/mmax:0); A.inner.scale.set(r,(v<0?-1:1)*r,r); });
+  gizmo.vals.innerHTML=['x','y','z'].map((k,i)=>`<div class="gv t${k}"><span>M${k}</span><b>${disp(res.M[i],'moment')} ${u('moment')}</b></div>`).join('');
+}
+function gizmoOn(){ return state.momentStyle==='inset' && state.mode!=='objects'; }
+function gizmoRender(W,H){
+  const on=gizmoOn(); gizmo.frame.style.display = on?'':'none';
+  if(!on) return;
+  const size=Math.round(Math.max(130,Math.min(170,Math.min(W,H)*0.28)));
+  gizmo.frame.style.width=size+'px';
+  if(gizmo.size!==size){ gizmo.renderer.setSize(size,size); gizmo.size=size; }
+  gizmo.root.quaternion.copy(act.quaternion);
+  const dir=camera.position.clone().sub(controls.target).normalize();
+  gizmo.cam.position.copy(dir.multiplyScalar(6)); gizmo.cam.up.copy(camera.up); gizmo.cam.lookAt(0,0,0); gizmo.cam.updateMatrixWorld();
+  gizmo.renderer.render(gizmo.scene,gizmo.cam);
+  const head=gizmo.frame.querySelector('.gt').offsetHeight;
+  gizmo.frame.querySelectorAll('.gax').forEach(el=>{ const k=el.dataset.k; const v=new THREE.Vector3(k==='x'?1.2:0,k==='y'?1.2:0,k==='z'?1.2:0).applyQuaternion(act.quaternion).project(gizmo.cam);
+    const cl=(t)=>Math.min(Math.max(t,9),size-9); el.style.left=cl((v.x*0.5+0.5)*size)+'px'; el.style.top=(head+cl((-v.y*0.5+0.5)*size))+'px'; });
+}
 let needRender=true; function requestRender(){ needRender=true; }
-function resize(){ const w=$('#viewWrap').clientWidth, h=$('#viewWrap').clientHeight; renderer.setSize(w,h); labelRenderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); requestRender(); }
+function resize(){ const w=$('#viewWrap').clientWidth, h=$('#viewWrap').clientHeight; renderer.setSize(w,h); labelRenderer.setSize(w,h);
+  perspCam.aspect=w/h; perspCam.updateProjectionMatrix();
+  const hh=orthoCam.top; orthoCam.left=-hh*w/h; orthoCam.right=hh*w/h; orthoCam.updateProjectionMatrix();
+  if(view2d) update2DGrid(); requestRender(); }
 function shown(o){ for(let p=o;p;p=p.parent){ if(!p.visible || p.userData.want===false) return false; } return true; }
-function renderNow(){ scene.traverse(o=>{ if(o instanceof THREE.CSS2DObject){ o.visible=true; o.visible=shown(o); } }); renderer.render(scene,camera); labelRenderer.render(scene,camera); }
+function renderNow(){ scene.traverse(o=>{ if(o instanceof THREE.CSS2DObject){ o.visible=true; o.visible=shown(o); } }); renderer.render(scene,camera); gizmoRender(renderer.domElement.clientWidth, renderer.domElement.clientHeight); labelRenderer.render(scene,camera); layoutCallouts(); }
+/* Callouts: each label (except axis names and lever-arm dimensions) is pushed out away from the
+   model in screen space, overlapping labels are nudged apart, and a leader line joins the label
+   to the point it describes. */
+const modelCenter=new THREE.Vector3(), modelBox=new THREE.Box3(), modelBoxMatrix=new THREE.Matrix4();
+const LINE_CLS=['tx','ty','tz','tgrav','tacc','text'];
+function layoutCallouts(){
+  const svg=document.getElementById('callouts'); if(!svg) return;
+  const W=renderer.domElement.clientWidth, H=renderer.domElement.clientHeight;
+  const toScr=v=>{ const p=v.clone().project(camera); return {x:(p.x*0.5+0.5)*W, y:(-p.y*0.5+0.5)*H, ok:p.z>-1&&p.z<1}; };
+  // screen-space extent of the model (actuator, payloads, arrows, moment arcs)
+  let minX=1e9,maxX=-1e9;
+  for(let i=0;i<8;i++){ const v=new THREE.Vector3(i&1?modelBox.max.x:modelBox.min.x, i&2?modelBox.max.y:modelBox.min.y, i&4?modelBox.max.z:modelBox.min.z).applyMatrix4(modelBoxMatrix);
+    const p=toScr(v); minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); }
+  const cx=(minX+maxX)/2;
+  const items=[];
+  scene.traverse(o=>{
+    if(!(o instanceof THREE.CSS2DObject) || !o.visible) return;
+    const el=o.element; if(el.classList.contains('ax')||el.classList.contains('dim')) return;
+    const a=toScr(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); if(!a.ok) return;
+    const w=el.offsetWidth, h=el.offsetHeight; if(!w) return;
+    items.push({el, ax:a.x, ay:a.y, w, h});
+  });
+  const gnEl=$('#gridNote'); const top=(gnEl&&gnEl.style.display!=='none'? 80+gnEl.offsetHeight+8 : 84), bot=H-(state.mode==='objects'?44:84), gap=8;
+  // two columns, left and right of the model; each label goes to the side its anchor is on
+  // split labels evenly into a left and a right column by anchor position
+  const byX=items.slice().sort((p,q)=>p.ax-q.ax); const half=Math.ceil(byX.length/2);
+  const cols={L:byX.slice(0,half), R:byX.slice(half)};
+  if(items.length===1){ cols.L=[]; cols.R=items.slice(); }
+  const ancMin=Math.min(...items.map(i=>i.ax)), ancMax=Math.max(...items.map(i=>i.ax));
+  const leftEdge=ancMin-46, rightEdge=ancMax+46;
+  ['L','R'].forEach(side=>{
+    const c=cols[side].sort((p,q)=>p.ay-q.ay);
+    const cb=bot; const ct = (side==='R' && gizmoOn())? 40+(gizmo.frame.offsetHeight||0)+10 : top;
+    c.forEach(it=>{ it.x = side==='L' ? Math.max(it.w/2+8, leftEdge-it.w/2) : Math.min(W-it.w/2-8, rightEdge+it.w/2); it.y=it.ay; });
+    // stack without overlap: push down, then pull back up if the column runs off the bottom
+    for(let i=0;i<c.length;i++){ const lo = i? c[i-1].y+(c[i-1].h+c[i].h)/2+gap : ct+c[i].h/2; if(c[i].y<lo) c[i].y=lo; }
+    for(let i=c.length-1;i>=0;i--){ const hi = i<c.length-1? c[i+1].y-(c[i+1].h+c[i].h)/2-gap : cb-c[i].h/2; if(c[i].y>hi) c[i].y=hi; }
+  });
+  let lines='';
+  items.forEach(it=>{
+    it.el.style.transform=`translate(-50%,-50%) translate(${it.x}px,${it.y}px)`;
+    const px=Math.min(Math.max(it.ax, it.x-it.w/2), it.x+it.w/2), py=Math.min(Math.max(it.ay, it.y-it.h/2), it.y+it.h/2);
+    if(Math.hypot(px-it.ax,py-it.ay)<3) return;
+    const cls=LINE_CLS.find(k=>it.el.classList.contains(k))||'tink';
+    lines+=`<line class="${cls}" x1="${it.ax}" y1="${it.ay}" x2="${px}" y2="${py}"/><circle class="${cls}" cx="${it.ax}" cy="${it.ay}" r="2.6"/>`;
+  });
+  svg.innerHTML=lines;
+}
 function loop(){ requestAnimationFrame(loop); if(needRender){ renderNow(); needRender=false; } }
 function setArrow(ah, vec, len, lblObj, txt){
   const m=Math.hypot(...vec); const on=m>1e-12; ah.visible=on; if(lblObj) lblObj.userData.want=on; if(!on) return;
   const d=new THREE.Vector3(...vec).normalize(); ah.setDirection(d); ah.setLength(len, Math.min(22,len*0.3), Math.min(13,len*0.18));
-  if(lblObj){ lblObj.position.copy(ah.position).add(d.multiplyScalar(len+22)); lblObj.element.innerHTML=txt; }
+  if(lblObj){ lblObj.position.copy(ah.position).add(d.multiplyScalar(len*0.55)); lblObj.element.innerHTML=txt; }
+}
+function renderReadout(){
+  const it=selItem(), el=$('#readout');
+  if(!it||!it.o){ el.innerHTML='<span class="k">Currently Selected Object:</span><b>None</b><span class="k">Click a payload or force in the view or in the lists to select it</span>'; return; }
+  const p=selPos(it); const f=(v)=>`${disp(v,'len',1)} ${u('len')}`;
+  const second = it.type==='m' ? `<span><span class="k">Mass:</span><b>${disp(it.o.m,'mass')} ${u('mass')}</b></span>`
+    : `<span><span class="k">Force:</span><b>(${it.o.F.map(v=>disp(v,'force')).join(', ')}) ${u('force')}</b></span>`;
+  el.innerHTML=`<span><span class="k">Currently Selected Object:</span><b>${escapeHtml(it.o.name)}</b></span>${second}`+
+    `<span><span class="k">X Position:</span><b class="cx">${f(p[0])}</b></span><span><span class="k">Y Position:</span><b class="cy">${f(p[1])}</b></span><span><span class="k">Z Position:</span><b class="cz">${f(p[2])}</b></span>`;
 }
 function updateScene(res){
+  renderReadout();
   const e=ORIENT[state.orient].euler; act.rotation.set(e[0],e[1],e[2]); act.updateMatrixWorld(true);
   massGroup.clear(); dimGroup.clear(); arrowsGroup.clear(); pickables=[];
   document.querySelectorAll('#labels .lbl.tmp').forEach(n=>n.remove());
@@ -1970,7 +2113,7 @@ function updateScene(res){
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,28,20), new THREE.MeshStandardMaterial({color: sel?COL.sel:0x6c7a8c, roughness:0.4, metalness:0.1, emissive: sel?0x3a2a00:0x000000}));
     mesh.position.set(mm(ms.x),mm(ms.y),mm(ms.z)); mesh.userData.key='m'+ms.id; massGroup.add(mesh); pickables.push(mesh);
     dashed(new THREE.Vector3(), mesh.position.clone(), sel?0x8a6400:0x7a828d, sel?0.9:0.5, 11);
-    const l=lbl(`${escapeHtml(ms.name)} · ${disp(ms.m,'mass',2)} ${u('mass')}`,'m tmp'+(sel?' sel':'')); l.position.set(0,0,r+14); mesh.add(l);
+    const l=lbl(L2(escapeHtml(ms.name), `${disp(ms.m,'mass',2)} ${u('mass')}`),'m tmp'+(sel?' sel':'')); l.position.set(0,0,r*0.7); mesh.add(l);
   });
   // arrow scale shared by all forces so lengths are comparable
   let fmax=0; res.rows.forEach(r=>{ fmax=Math.max(fmax, Math.hypot(...r.Fg), Math.hypot(...r.Fi)); }); res.frows.forEach(r=> fmax=Math.max(fmax, Math.hypot(...r.F)));
@@ -1991,8 +2134,8 @@ function updateScene(res){
     if(mag>1e-9){ const d=new THREE.Vector3(...f.F).normalize(); const len=Math.max(40, mag*scale);
       const start=o.clone().sub(d.clone().multiplyScalar(len+7));
       const ah=new THREE.ArrowHelper(d,start,len,sel?COL.sel:COL.ext,Math.min(24,len*0.35),Math.min(13,len*0.2)); noDepth(ah,16); arrowsGroup.add(ah);
-      tipLabelPos=start.clone().sub(d.clone().multiplyScalar(16)); }
-    const l=lbl(`${escapeHtml(f.name)} · ${disp(mag,'force',1)} ${u('force')}`,'tmp text'+(sel?' sel':'')); l.position.copy(tipLabelPos); arrowsGroup.add(l);
+      tipLabelPos=start.clone().add(d.clone().multiplyScalar(len*0.5)); }
+    const l=lbl(L2(escapeHtml(f.name), `${disp(mag,'force',1)} ${u('force')}`),'tmp text'+(sel?' sel':'')); l.position.copy(tipLabelPos); arrowsGroup.add(l);
   });
   // dimension lines for selected item
   const it=selItem();
@@ -2003,8 +2146,6 @@ function updateScene(res){
       const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]), new THREE.LineDashedMaterial({color:COL[k], dashSize:7, gapSize:5, depthTest:false}));
       ln.computeLineDistances(); ln.renderOrder=13; dimGroup.add(ln);
       [a,b].forEach(p=>{ const t=new THREE.Mesh(new THREE.SphereGeometry(2.6,8,6), new THREE.MeshBasicMaterial({color:COL[k],depthTest:false})); t.position.set(...p); t.renderOrder=13; dimGroup.add(t); });
-      const l=lbl(`${k} = ${disp(v,'len',1)} ${u('len')}`,'dim tmp t'+k);
-      l.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); dimGroup.add(l);
     });
   }
   // moment arcs
@@ -2012,51 +2153,122 @@ function updateScene(res){
   ['x','y','z'].forEach((k,i)=>{
     const A=momentArcs[k], v=res.M[i], on=Math.abs(v)>1e-9 && Math.abs(v)>=0.002*mmax;
     A.outer.visible=on; A.label.userData.want=on;
-    const rad=(k==='z'?110:52) + (mmax>0? 38*Math.abs(v)/mmax : 0);
+    const rad=(MSTYLE[state.momentStyle]||MSTYLE.big).rad(k, mmax>0? Math.abs(v)/mmax : 0);
     A.inner.scale.set(rad, (v<0?-1:1)*rad, rad);
-    const c=A.center; if(k==='z') A.label.position.set(c[0], -(rad+24), c[2]); else if(k==='x') A.label.position.set(c[0]+25, c[1], c[2]-rad-22); else A.label.position.set(c[0], c[1], c[2]+rad+20);
-    A.label.element.innerHTML=`M${k} = ${disp(v,'moment')} ${u('moment')}`;
+    A.label.element.innerHTML=L2(`M<sub>${k}</sub>`, `${disp(v,'moment')} ${u('moment')}`);
   });
+  gizmoUpdate(res);
   // acceleration indicators
   const c=curCase();
-  setArrow(accStroke, [c.stroke.s,0,0], 90, accStroke.lbl, `a (stroke) = ${disp(state.acc,'acc',2)} ${u('acc')}`);
+  setArrow(accStroke, [c.stroke.s,0,0], 90, accStroke.lbl, L2('a (stroke)', `${disp(state.acc,'acc',2)} ${u('acc')}`));
   const bv=state.base.map(v=>v*c.bs); const bm=Math.hypot(...bv);
-  setArrow(accBase, bv, 110, accBase.lbl, `a (base) = ${disp(bm,'acc',2)} ${u('acc')}`);
-  gravLbl.element.innerHTML=`g = ${disp(state.g,'acc',2)} ${u('acc')}`; gravArrow.userData.want = state.g>0;
+  setArrow(accBase, bv, 110, accBase.lbl, L2('a (base)', `${disp(bm,'acc',2)} ${u('acc')}`));
+  gravLbl.element.innerHTML=L2('g', `${disp(state.g,'acc',2)} ${u('acc')}`); gravArrow.userData.want = state.g>0;
   gravArrow.visible = gravArrow.userData.want!==false && state.mode!=='objects';
   applyMode();
-  const box=new THREE.Box3().setFromObject(act);
+  const box=new THREE.Box3().setFromObject(act); box.getCenter(modelCenter); modelBox.copy(box); modelBoxMatrix.identity();
   grid.position.set(0,0,box.min.z-25);
   gravArrow.position.set(box.max.x+90, box.min.y-40, box.max.z+20);
   requestRender();
 }
 function setView(kind){
   const box=new THREE.Box3().setFromObject(act); const c=box.getCenter(new THREE.Vector3()); const sz=box.getSize(new THREE.Vector3());
-  const R=sz.length()*0.5+40; const d=R/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,1/camera.aspect)*0.78;
+  const R=sz.length()*0.5+40;
   const L=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(act.quaternion).normalize();
-  let dir;
-  if(kind==='front') dir=L(-1,0,0); else if(kind==='side') dir=L(0,-1,0); else if(kind==='top') dir=L(0,0,1);
-  else if(kind==='fit') dir=camera.position.clone().sub(controls.target).normalize();
-  else dir=new THREE.Vector3(0.62,-1,0.58).normalize();
-  if(Math.abs(dir.z)>0.999) dir.add(new THREE.Vector3(0,-0.004,0)).normalize();
-  camera.up.set(0,0,1);
-  camera.position.copy(c.clone().add(dir.multiplyScalar(d))); controls.target.copy(c); camera.lookAt(c); controls.update(); requestRender();
+  if(kind==='fit') kind = view2d ? view2d.kind : 'fit';
+  if(kind==='front'||kind==='side'||kind==='top'){
+    // 2D views: orthographic (no perspective), looking straight along one of the carriage's axes
+    const dir = kind==='front'? L(-1,0,0) : kind==='side'? L(0,-1,0) : L(0,0,1);
+    if(Math.abs(dir.z)>0.999) dir.add(new THREE.Vector3(0,-0.0005,0)).normalize();
+    view2d=null; // switching between 2D views is not a manual rotation
+    const w=renderer.domElement.clientWidth, h=renderer.domElement.clientHeight, asp=w/h;
+    const hh=R*0.62*Math.max(1,1/asp)+30;
+    Object.assign(orthoCam,{left:-hh*asp,right:hh*asp,top:hh,bottom:-hh,zoom:1}); orthoCam.updateProjectionMatrix();
+    orthoCam.position.copy(c.clone().add(dir.clone().multiplyScalar(8000))); orthoCam.up.set(0,0,1);
+    camera=orthoCam; controls.object=orthoCam; controls.target.copy(c); orthoCam.lookAt(c); controls.update();
+    view2d={kind, dir:orthoCam.position.clone().sub(controls.target).normalize()};
+    update2DGrid(); applyMode(); requestRender(); return;
+  }
+  const from = kind==='fit' ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.62,-1,0.58).normalize();
+  leave2D();
+  const d=R/Math.sin(THREE.MathUtils.degToRad(perspCam.fov/2))*Math.max(1,1/perspCam.aspect)*0.78;
+  if(Math.abs(from.z)>0.999) from.add(new THREE.Vector3(0,-0.004,0)).normalize();
+  perspCam.up.set(0,0,1);
+  perspCam.position.copy(c.clone().add(from.multiplyScalar(d))); controls.target.copy(c); perspCam.lookAt(c); controls.update(); requestRender();
 }
+// back to the perspective camera, keeping roughly the same view
+function leave2D(){
+  if(!view2d) return;
+  const dir=orthoCam.position.clone().sub(controls.target).normalize();
+  const halfH=orthoCam.top/orthoCam.zoom; const d=halfH/Math.tan(THREE.MathUtils.degToRad(perspCam.fov/2));
+  perspCam.position.copy(controls.target.clone().add(dir.multiplyScalar(d))); perspCam.up.set(0,0,1); perspCam.lookAt(controls.target);
+  camera=perspCam; controls.object=perspCam; view2d=null;
+  if(bgGrid){ scene.remove(bgGrid); bgGrid.geometry.dispose(); bgGrid=null; }
+  applyMode(); updateGridNote();
+}
+// rotating away from a 2D view switches back to 3D perspective; zoom/pan keep the 2D view and refresh its grid
+function check2D(){
+  if(!view2d) return;
+  const dir=orthoCam.position.clone().sub(controls.target).normalize();
+  if(dir.angleTo(view2d.dir)>0.01){ const keep=controls.target.clone(); leave2D(); controls.target.copy(keep); controls.update(); return; }
+  update2DGrid();
+}
+// "nice" grid step (1-2-5 in mm; 1/8-1/4-1/2-1-2-5-10… in inches) giving ~16 squares across the view
+function niceStep(spanMM){
+  const raw=spanMM/16;
+  if(state.units==='imperial'){ const steps=[0.125,0.25,0.5,1,2,5,10,20,50,100]; const rin=raw/25.4; return 25.4*(steps.find(v=>v>=rin)||100); }
+  const p=Math.pow(10,Math.floor(Math.log10(raw))); const m=raw/p; return p*(m<=1?1:m<=2?2:m<=5?5:10);
+}
+function update2DGrid(){
+  if(!view2d) return;
+  orthoCam.updateMatrixWorld(); act.updateMatrixWorld(true);
+  if(bgGrid){ scene.remove(bgGrid); bgGrid.geometry.dispose(); }
+  // axes of the plane facing the camera, in the carriage's own frame
+  const ax = view2d.kind==='front'? {n:0,u:1,v:2,off:+1} : view2d.kind==='side'? {n:1,u:0,v:2,off:+1} : {n:2,u:0,v:1,off:-1};
+  const halfW=(orthoCam.right-orthoCam.left)/2/orthoCam.zoom, halfH=(orthoCam.top-orthoCam.bottom)/2/orthoCam.zoom;
+  const right=new THREE.Vector3().setFromMatrixColumn(orthoCam.matrixWorld,0), up=new THREE.Vector3().setFromMatrixColumn(orthoCam.matrixWorld,1);
+  const inv=new THREE.Matrix4().copy(act.matrixWorld).invert();
+  let uMin=1e9,uMax=-1e9,vMin=1e9,vMax=-1e9;
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{ const p=controls.target.clone().addScaledVector(right,a*halfW*1.15).addScaledVector(up,b*halfH*1.15).applyMatrix4(inv).toArray();
+    uMin=Math.min(uMin,p[ax.u]); uMax=Math.max(uMax,p[ax.u]); vMin=Math.min(vMin,p[ax.v]); vMax=Math.max(vMax,p[ax.v]); });
+  const step=niceStep(2*halfW); const major=step*5; view2d.step=step; view2d.major=major;
+  const minor=[], maj=[]; const depth=ax.off*3000; // well behind the model
+  const P=(u,v)=>{ const a=[0,0,0]; a[ax.n]=depth; a[ax.u]=u; a[ax.v]=v; return a; };
+  const lines=(lo,hi)=>{ const out=[]; for(let k=Math.ceil(lo/step); k*step<=hi; k++) out.push(k); return out; };
+  lines(uMin,uMax).forEach(k=>{ const u=k*step; (k%5===0?maj:minor).push(...P(u,vMin),...P(u,vMax)); });
+  lines(vMin,vMax).forEach(k=>{ const v=k*step; (k%5===0?maj:minor).push(...P(uMin,v),...P(uMax,v)); });
+  const t=THEME3D[state.theme]; bgGrid=new THREE.Group();
+  [[minor,t.grid2],[maj,t.grid1]].forEach(([arr,col])=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
+    const ls=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col})); ls.renderOrder=-1; bgGrid.add(ls); });
+  bgGrid.geometry={dispose(){ bgGrid.children.forEach(c=>c.geometry.dispose()); }};
+  // kept out of the actuator group so it never affects fitting or callout layout; placed in the actuator's frame
+  bgGrid.matrixAutoUpdate=false; bgGrid.matrix.copy(act.matrixWorld); scene.add(bgGrid); bgGrid.visible = state.mode!=='clean';
+  updateGridNote();
+}
+function fmtLen(mm){ return state.units==='imperial'? `${+(mm/25.4).toFixed(3)} in` : `${+mm.toFixed(2)} mm`; }
+function updateGridNote(){
+  const el=$('#gridNote'); if(!el) return;
+  if(state.mode==='clean'){ el.style.display='none'; return; } el.style.display='';
+  if(view2d && view2d.step){ const nm={front:'Front',side:'Side',top:'Top'}[view2d.kind];
+    el.innerHTML=`<b>${nm} view</b> · no perspective (true scale) · Grid squares: <b>${fmtLen(view2d.step)}</b> · bold lines every <b>${fmtLen(view2d.major)}</b> · lines pass through the reference point`; }
+  else el.innerHTML=`<b>3D view</b> · Floor grid squares: <b>${fmtLen(floorStep())}</b> · use Front, Side or Top for a true-scale view`;
+}
+function floorStep(){ return state.units==='imperial'? 50.8 : 50; } // 2 in / 50 mm
 
 /* ===================== THEME, VIEW MODES, IMAGE EXPORT ===================== */
 const THEME3D = {
-  light:{ bg:0xf7f8fa, grid1:0xd5d9df, grid2:0xe6e9ed, accel:0x3d4450, ref:0x111111 },
-  dark: { bg:0x12161c, grid1:0x343c47, grid2:0x232931, accel:0xc3cad4, ref:0xf2f4f7 }
+  light:{ panel:0xffffff, bg:0xf7f8fa, grid1:0xd5d9df, grid2:0xe6e9ed, accel:0x3d4450, ref:0x111111 },
+  dark: { panel:0x161a21, bg:0x12161c, grid1:0x3f4855, grid2:0x272e38, accel:0xc3cad4, ref:0xf2f4f7 }
 };
 function makeGrid(){ if(grid){ scene.remove(grid); grid.geometry.dispose(); }
-  const t=THEME3D[state.theme]; grid=new THREE.GridHelper(3000,60,t.grid1,t.grid2); grid.rotation.x=Math.PI/2; scene.add(grid); }
+  const t=THEME3D[state.theme]; const st=floorStep(); grid=new THREE.GridHelper(st*120,120,t.grid1,t.grid2); grid.rotation.x=Math.PI/2; scene.add(grid); }
 function applyTheme(){
   document.documentElement.dataset.theme=state.theme;
   document.querySelectorAll('#themeSeg button').forEach(b=> b.classList.toggle('on', b.dataset.t===state.theme));
   try{ localStorage.setItem('cam-theme', state.theme); }catch(e){}
   if(!renderer) return;
   const t=THEME3D[state.theme]; const z=grid? grid.position.z:0; makeGrid(); grid.position.z=z;
-  accStroke.setColor(t.accel); accBase.setColor(t.accel); refPt.material.color.setHex(t.ref);
+  accStroke.setColor(t.accel); accBase.setColor(t.accel); refPt.material.color.setHex(t.ref); if(view2d) update2DGrid();
   applyMode(); requestRender();
 }
 function applyMode(){
@@ -2066,11 +2278,14 @@ function applyMode(){
   $('#viewWrap').classList.toggle('nolabels', !state.labels);
   $('#lblTog').checked=state.labels;
   renderer.setClearColor(THEME3D[state.theme].bg, m==='clean'? 0 : 1);
-  grid.visible = m!=='clean';
+  grid.visible = m!=='clean' && !view2d;
+  if(bgGrid) bgGrid.visible = m!=='clean';
+  updateGridNote();
   axesGroup.visible = !objOnly;
   arrowsGroup.visible = !objOnly;
   dimGroup.visible = full;
-    momentGroup.visible = !objOnly;
+    momentGroup.visible = !objOnly && state.momentStyle!=='inset';
+  $('#viewWrap').classList.toggle('inset-on', state.momentStyle==='inset' && !objOnly);
   accGroup.visible = full;
   if(gravArrow) gravArrow.visible = gravArrow.userData.want!==false && !objOnly;
   requestRender();
@@ -2085,15 +2300,34 @@ function savePng(){
   g.drawImage(renderer.domElement,0,0);
   if(state.labels){
     const host=$('#view').getBoundingClientRect();
+    document.querySelectorAll('#callouts line, #callouts circle').forEach(n=>{ const cs=getComputedStyle(n); g.globalAlpha=parseFloat(cs.opacity)||1;
+      if(n.tagName==='line'){ g.strokeStyle=cs.stroke; g.lineWidth=1.2*scale; g.beginPath(); g.moveTo(n.x1.baseVal.value*scale,n.y1.baseVal.value*scale); g.lineTo(n.x2.baseVal.value*scale,n.y2.baseVal.value*scale); g.stroke(); }
+      else { g.fillStyle=cs.fill; g.beginPath(); g.arc(n.cx.baseVal.value*scale,n.cy.baseVal.value*scale,2.6*scale,0,Math.PI*2); g.fill(); } g.globalAlpha=1; });
     document.querySelectorAll('#labels .lbl').forEach(el=>{
       if(el.style.display==='none') return; const r=el.getBoundingClientRect(); if(r.width===0) return;
       const cs=getComputedStyle(el); const x=(r.left-host.left)*scale, y=(r.top-host.top)*scale, rw=r.width*scale, rh=r.height*scale;
       if(cs.backgroundColor && cs.backgroundColor!=='rgba(0, 0, 0, 0)' && cs.backgroundColor!=='transparent'){
         g.fillStyle=cs.backgroundColor; g.strokeStyle=cs.borderTopColor; g.lineWidth=scale;
         g.beginPath(); if(g.roundRect) g.roundRect(x,y,rw,rh,5*scale); else g.rect(x,y,rw,rh); g.fill(); if(parseFloat(cs.borderTopWidth)>0) g.stroke(); }
-      g.fillStyle=cs.color; g.font=`${cs.fontWeight} ${parseFloat(cs.fontSize)*scale}px ${cs.fontFamily}`; g.textBaseline='middle';
-      g.fillText(el.textContent, x+parseFloat(cs.paddingLeft)*scale, y+rh/2);
+      const sub=el.querySelectorAll('.lt,.lv,.gv span,.gv b'); const lines = sub.length ? [...sub] : [el];
+      lines.forEach(ln=>{ const lr=ln.getBoundingClientRect(), ls=getComputedStyle(ln);
+        g.globalAlpha=parseFloat(ls.opacity)||1; g.fillStyle=ls.color; g.font=`${ls.fontWeight} ${parseFloat(ls.fontSize)*scale}px ${ls.fontFamily}`;
+        g.textBaseline='middle'; g.textAlign='center';
+        g.fillText(ln.textContent, (lr.left-host.left+lr.width/2)*scale, (lr.top-host.top+lr.height/2)*scale); g.globalAlpha=1; });
     });
+  }
+  { const gn=$('#gridNote'); if(gn && gn.style.display!=='none'){ const host=$('#view').getBoundingClientRect(), r=gn.getBoundingClientRect(), cs=getComputedStyle(gn);
+      g.fillStyle=cs.backgroundColor; g.fillRect((r.left-host.left)*scale,(r.top-host.top)*scale,r.width*scale,r.height*scale);
+      g.fillStyle=cs.color; g.font=`${cs.fontWeight} ${parseFloat(cs.fontSize)*scale}px ${cs.fontFamily}`; g.textAlign='left'; g.textBaseline='middle';
+      g.fillText(gn.textContent,(r.left-host.left+parseFloat(cs.paddingLeft))*scale,(r.top-host.top+r.height/2)*scale); } }
+  if(gizmoOn()){ // inset panel drawn last, on top (as on screen)
+    const host=$('#view').getBoundingClientRect(), fr=gizmo.frame, fb=fr.getBoundingClientRect(), cs=getComputedStyle(fr);
+    const P=(r)=>[(r.left-host.left)*scale,(r.top-host.top)*scale,r.width*scale,r.height*scale];
+    const [fx,fy,fw,fh]=P(fb); g.beginPath(); if(g.roundRect) g.roundRect(fx,fy,fw,fh,10*scale); else g.rect(fx,fy,fw,fh);
+    g.fillStyle=cs.backgroundColor; g.fill(); g.strokeStyle=cs.borderTopColor; g.lineWidth=scale; g.stroke();
+    const gc=gizmo.renderer.domElement; const [cx,cy,cw,ch]=P(gc.getBoundingClientRect()); g.drawImage(gc,cx,cy,cw,ch);
+    const vb=gizmo.vals.getBoundingClientRect(); g.strokeStyle=cs.borderTopColor; g.beginPath(); g.moveTo(fx,(vb.top-host.top)*scale); g.lineTo(fx+fw,(vb.top-host.top)*scale); g.stroke();
+    fr.querySelectorAll('.gt,.gax,.gv span,.gv b').forEach(n=>{ const r=n.getBoundingClientRect(), ns=getComputedStyle(n); g.fillStyle=ns.color; g.font=`${ns.fontWeight} ${parseFloat(ns.fontSize)*scale}px ${ns.fontFamily}`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(n.textContent,(r.left-host.left+r.width/2)*scale,(r.top-host.top+r.height/2)*scale); });
   }
   renderer.setPixelRatio(oldPR); renderer.setSize(w,h); requestRender();
   const a=document.createElement('a'); a.download=`carriage-moments-${state.mode}.png`; a.href=cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
@@ -2118,10 +2352,11 @@ function bind(){
   $('#modeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.mode=b.dataset.m; applyMode(); updateAll(false); });
   $('#lblTog').addEventListener('change',e=>{ state.labels=e.target.checked; applyMode(); });
   $('#savePng').addEventListener('click',savePng);
-  $('#unitSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.dataset.u===state.units) return; state.units=b.dataset.u; renderInputs(); updateAll(false); });
+
+  $('#unitSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.dataset.u===state.units) return; state.units=b.dataset.u; renderInputs(); const z=grid.position.z; makeGrid(); grid.position.z=z; applyMode(); if(view2d) update2DGrid(); updateAll(false); });
   $('#strokeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.stroke=b.dataset.s; updateAll(false); });
   $('#baseSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.baseSign=+b.dataset.b; updateAll(false); });
-  $('#orients').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.orient=b.dataset.o; renderOrients(); updateAll(true); });
+  $('#orients').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.orient=b.dataset.o; renderOrients(); const k=view2d&&view2d.kind; updateAll(true); if(k) setView(k); });
   const accIn=(sel,setter,allowNeg)=>{ const el=typeof sel==='string'?$(sel):sel; el.addEventListener('input',()=>{ const v=parseNum(el.value); if(v==null||(!allowNeg&&v<0)) return; setter(v/U().acc.f); renderMotionNotes(); updateAll(false); }); el.addEventListener('change',()=>renderMotion()); };
   accIn('#gIn', v=>state.g=v); accIn('#acc', v=>state.acc=v);
   document.querySelectorAll('input[data-b]').forEach(el=> accIn(el, v=> state.base[+el.dataset.b]=v, true));
